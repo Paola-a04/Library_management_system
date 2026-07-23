@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: library-db
+    restart: always
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: '2004'
+      POSTGRES_DB: library_management
+
+    ports:
+      - "5433:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+
+  backend:
+    build: ./server
+    container_name: library-backend
+    restart: always
+
+    ports:
+      - "5000:5000"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    env_file:
+      - ./server/.env   
+
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: '2004'
+      PGDATABASE: library_management
+
+  frontend:
+    build: ./client
+    container_name: library-frontend
+    restart: always
+
+    ports:
+      - "3000:3000"
+
+    depends_on:
+      - backend
+
+
+volumes:
+  postgres_data:
+  
